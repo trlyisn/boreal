@@ -63,6 +63,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         },
       ],
       '@bacons/apple-targets',
+      './plugins/withWidgetVersionSync',
     ],
     extra: {
       buildNumber,

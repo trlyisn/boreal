@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import { router } from 'expo-router';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AuroraBarChart } from '@/components/AuroraBarChart';
 import { GlassSurface } from '@/components/GlassSurface';
@@ -167,7 +168,12 @@ export default function StatsScreen() {
         </View>
 
         {/* Chart Card */}
-        <View style={[styles.chartCard, { backgroundColor: cardBg }]}>
+        <View
+          style={[
+            styles.chartCard,
+            { backgroundColor: cardBg, borderColor: theme.borderTint },
+          ]}
+        >
           <View style={styles.chartHeader}>
             <Text style={styles.chartTotal}>{summary.totalCount}</Text>
             <Text style={styles.chartSub}>total logged</Text>
@@ -284,10 +290,11 @@ export default function StatsScreen() {
         animationType="fade"
         onRequestClose={() => setEditingEntry(null)}
       >
-        <Pressable
-          style={styles.modalBackdrop}
-          onPress={() => setEditingEntry(null)}
-        >
+        <GestureHandlerRootView style={{ flex: 1 }}>
+          <Pressable
+            style={styles.modalBackdrop}
+            onPress={() => setEditingEntry(null)}
+          >
           <Pressable style={styles.sheetCard} onPress={() => {}}>
             <Text style={styles.sheetTitle}>Edit Entry</Text>
             <TextInput
@@ -322,6 +329,7 @@ export default function StatsScreen() {
             </View>
           </Pressable>
         </Pressable>
+        </GestureHandlerRootView>
       </Modal>
     </View>
   );

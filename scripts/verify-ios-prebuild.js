@@ -7,8 +7,31 @@ const { execSync } = require('node:child_process');
 const rootDir = path.resolve(__dirname, '..');
 const iosDir = path.join(rootDir, 'ios');
 const pkg = JSON.parse(fs.readFileSync(path.join(rootDir, 'package.json'), 'utf8'));
-const expectedVersion = String(pkg.version);
-const expectedBuild = String(process.env.BOREAL_BUILD_NUMBER || '1');
+
+function resolveExpectedVersion(baseVersion) {
+  const override = process.env.APP_VERSION && process.env.APP_VERSION.trim();
+  if (override) return override;
+  const match = /^(\d+)\.(\d+)\.(\d+)/.exec(String(baseVersion).trim());
+  if (!match) return String(baseVersion);
+  const rawPatch = process.env.MILESTONE_PATCH && process.env.MILESTONE_PATCH.trim();
+  if (rawPatch !== undefined && rawPatch !== '') {
+    const milestonePatch = Number(rawPatch);
+    if (Number.isInteger(milestonePatch) && milestonePatch >= 0) {
+      return `${match[1]}.${match[2]}.${Math.max(Number(match[3]), milestonePatch)}`;
+    }
+  }
+  return String(baseVersion);
+}
+
+function resolveExpectedBuild() {
+  const raw =
+    (process.env.BUILD_NUMBER && process.env.BUILD_NUMBER.trim()) ||
+    (process.env.BOREAL_BUILD_NUMBER && process.env.BOREAL_BUILD_NUMBER.trim());
+  return raw && /^\d+$/.test(raw) ? raw : '1';
+}
+
+const expectedVersion = resolveExpectedVersion(pkg.version);
+const expectedBuild = resolveExpectedBuild();
 const expectedAppGroup = 'group.com.boreal.app';
 
 const failures = [];
@@ -89,7 +112,8 @@ if (fs.existsSync(infoPlistPath)) {
   );
   check(
     `Info.plist CFBundleVersion = ${expectedBuild}`,
-    plist.includes(`<key>CFBundleVersion</key>`) && plist.includes(`<string>${expectedBuild}</string>`)
+    plist.includes('<key>CFBundleVersion</key>') &&
+      plist.includes(`<string>${expectedBuild}</string>`)
   );
   check('Info.plist registers boreal:// URL scheme', plist.includes('<string>boreal</string>'));
 } else {

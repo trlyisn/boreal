@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import { GlassContainer } from 'expo-glass-effect';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlassSurface } from '@/components/GlassSurface';
 import { SymbolIcon } from '@/components/SymbolIcon';
@@ -195,7 +196,12 @@ export default function MatesScreen() {
         ) : (
           <>
             {/* Summary Banner */}
-            <View style={[styles.summaryCard, { backgroundColor: cardBg }]}>
+            <View
+              style={[
+                styles.summaryCard,
+                { backgroundColor: cardBg, borderColor: theme.borderTint },
+              ]}
+            >
               <View style={styles.summaryTop}>
                 <View>
                   <Text style={styles.summaryLabel}>Table total</Text>
@@ -461,10 +467,11 @@ export default function MatesScreen() {
         animationType="fade"
         onRequestClose={() => setNewTableOpen(false)}
       >
-        <Pressable
-          style={styles.modalBackdrop}
-          onPress={() => setNewTableOpen(false)}
-        >
+        <GestureHandlerRootView style={{ flex: 1 }}>
+          <Pressable
+            style={styles.modalBackdrop}
+            onPress={() => setNewTableOpen(false)}
+          >
           <Pressable style={styles.sheetCard} onPress={() => {}}>
             <Text style={styles.sheetTitle}>New Table</Text>
             <TextInput
@@ -485,6 +492,7 @@ export default function MatesScreen() {
             </Pressable>
           </Pressable>
         </Pressable>
+        </GestureHandlerRootView>
       </Modal>
 
       {/* Menu Item Editor Modal */}
@@ -494,10 +502,11 @@ export default function MatesScreen() {
         animationType="fade"
         onRequestClose={() => setMenuModalOpen(false)}
       >
-        <Pressable
-          style={styles.modalBackdrop}
-          onPress={() => setMenuModalOpen(false)}
-        >
+        <GestureHandlerRootView style={{ flex: 1 }}>
+          <Pressable
+            style={styles.modalBackdrop}
+            onPress={() => setMenuModalOpen(false)}
+          >
           <Pressable style={styles.sheetCard} onPress={() => {}}>
             <Text style={styles.sheetTitle}>
               {editingMenuItem ? 'Edit Drink' : 'Add Drink'}
@@ -559,6 +568,7 @@ export default function MatesScreen() {
             </Pressable>
           </Pressable>
         </Pressable>
+        </GestureHandlerRootView>
       </Modal>
 
       {/* Table History Modal */}
@@ -568,10 +578,11 @@ export default function MatesScreen() {
         animationType="fade"
         onRequestClose={() => setHistoryOpen(false)}
       >
-        <Pressable
-          style={styles.modalBackdrop}
-          onPress={() => setHistoryOpen(false)}
-        >
+        <GestureHandlerRootView style={{ flex: 1 }}>
+          <Pressable
+            style={styles.modalBackdrop}
+            onPress={() => setHistoryOpen(false)}
+          >
           <Pressable style={styles.sheetCard} onPress={() => {}}>
             <Text style={styles.sheetTitle}>Tables</Text>
             <ScrollView style={{ maxHeight: 320 }}>
@@ -603,6 +614,7 @@ export default function MatesScreen() {
             </ScrollView>
           </Pressable>
         </Pressable>
+        </GestureHandlerRootView>
       </Modal>
     </View>
   );

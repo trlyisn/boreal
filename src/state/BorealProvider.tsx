@@ -7,9 +7,11 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { AccessibilityInfo, AppState, Linking } from 'react-native';
+import { AppState, Linking } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import * as Localization from 'expo-localization';
+import { useReduceMotion } from '@/hooks/useReduceMotion';
+import { useReduceTransparency } from '@/hooks/useReduceTransparency';
 import { openBorealDatabase } from '@/db/database';
 import type { SqlExecutor } from '@/db/executor';
 import {
@@ -159,22 +161,8 @@ export function BorealProvider({ children }: { children: React.ReactNode }) {
   const [undoBanner, setUndoBanner] = useState<UndoBanner | null>(null);
   const [bloomEvent, setBloomEvent] = useState<BloomEvent>({ seq: 0, color: '#2DE2A6' });
   const [clockTick, setClockTick] = useState(() => Date.now());
-  const [reduceMotion, setReduceMotion] = useState(false);
-  const [reduceTransparency, setReduceTransparency] = useState(false);
-
-  useEffect(() => {
-    AccessibilityInfo.isReduceMotionEnabled().then(setReduceMotion).catch(() => {});
-    AccessibilityInfo.isReduceTransparencyEnabled().then(setReduceTransparency).catch(() => {});
-    const motionSub = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduceMotion);
-    const transSub = AccessibilityInfo.addEventListener(
-      'reduceTransparencyChanged',
-      setReduceTransparency
-    );
-    return () => {
-      motionSub.remove();
-      transSub.remove();
-    };
-  }, []);
+  const reduceMotion = useReduceMotion();
+  const reduceTransparency = useReduceTransparency();
 
   // Periodic minute tick so rollover day changes cleanly at 4:00 AM while open
   useEffect(() => {

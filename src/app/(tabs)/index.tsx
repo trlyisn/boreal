@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { GlassContainer } from 'expo-glass-effect';
 import { router } from 'expo-router';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BuddyPill } from '@/components/BuddyPill';
 import { GlassSurface } from '@/components/GlassSurface';
@@ -154,6 +155,7 @@ export default function TodayScreen() {
                     styles.card,
                     {
                       backgroundColor: cardBg,
+                      borderColor: progress !== null ? theme.borderTint : COLORS.cardBorder,
                       transform: [{ scale: pressed ? 0.96 : 1 }],
                     },
                   ]}
@@ -237,7 +239,8 @@ export default function TodayScreen() {
         animationType="fade"
         onRequestClose={closeActionModal}
       >
-        <Pressable style={styles.modalBackdrop} onPress={closeActionModal}>
+        <GestureHandlerRootView style={{ flex: 1 }}>
+          <Pressable style={styles.modalBackdrop} onPress={closeActionModal}>
           <Pressable style={styles.actionSheet} onPress={() => {}}>
             {actionTracker && (
               <>
@@ -337,6 +340,7 @@ export default function TodayScreen() {
             )}
           </Pressable>
         </Pressable>
+        </GestureHandlerRootView>
       </Modal>
     </View>
   );

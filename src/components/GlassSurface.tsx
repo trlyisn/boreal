@@ -1,5 +1,6 @@
 import React from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { BlurView } from 'expo-blur';
 import { GlassView, isLiquidGlassAvailable, type GlassStyle } from 'expo-glass-effect';
 import { useBoreal } from '@/state/BorealProvider';
 import { COLORS } from '@/theme/tokens';
@@ -14,7 +15,9 @@ interface GlassSurfaceProps {
 
 /**
  * Floating functional-layer Liquid Glass wrapper.
- * Strictly for toolbars, floating pills, and controls (never content cards).
+ * - iOS 26/27: native `GlassView` (`expo-glass-effect`)
+ * - Older iOS / non-glass: frosted `BlurView` (`systemUltraThinMaterialDark`) + 1px specular border
+ * - Reduce Transparency: crisp opaque dark surface
  * Never animate opacity to 0 on GlassSurface or its ancestors.
  */
 export function GlassSurface({
@@ -25,14 +28,13 @@ export function GlassSurface({
   interactive = false,
 }: GlassSurfaceProps) {
   const { reduceTransparency } = useBoreal();
-  const canUseGlass = !reduceTransparency && isLiquidGlassAvailable();
 
-  if (!canUseGlass) {
+  if (reduceTransparency) {
     return (
       <View
         style={[
-          styles.fallback,
-          { backgroundColor: tintColor ? tintColor : COLORS.cardFillOpaque },
+          styles.specularBorder,
+          { backgroundColor: tintColor ?? COLORS.cardFillOpaque },
           style,
         ]}
       >
@@ -41,22 +43,39 @@ export function GlassSurface({
     );
   }
 
+  if (isLiquidGlassAvailable()) {
+    return (
+      <GlassView
+        glassEffectStyle={glassStyle}
+        tintColor={tintColor}
+        isInteractive={interactive}
+        colorScheme="dark"
+        style={style}
+      >
+        {children}
+      </GlassView>
+    );
+  }
+
   return (
-    <GlassView
-      glassEffectStyle={glassStyle}
-      tintColor={tintColor}
-      isInteractive={interactive}
-      colorScheme="dark"
-      style={style}
+    <BlurView
+      tint="systemUltraThinMaterialDark"
+      intensity={glassStyle === 'clear' ? 28 : 48}
+      style={[styles.specularBorder, styles.blurFallback, style]}
     >
       {children}
-    </GlassView>
+    </BlurView>
   );
 }
 
+export const LiquidGlassSurface = GlassSurface;
+
 const styles = StyleSheet.create({
-  fallback: {
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: COLORS.cardBorderStrong,
+  specularBorder: {
+    borderWidth: 1,
+    borderColor: COLORS.cardBorder,
+  },
+  blurFallback: {
+    backgroundColor: 'rgba(13, 19, 34, 0.42)',
   },
 });

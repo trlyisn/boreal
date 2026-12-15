@@ -1,20 +1,20 @@
 import type { SFSymbol } from 'sf-symbols-typescript';
 
 export const COLORS = {
-  // Primary text on dark content cards (#0E1422 / #111827): >12:1 contrast
+  // Primary text on pure OLED #000000 and #111827 content cards (>15:1 contrast)
   label: '#F4F7FC',
-  // Secondary text: >6.5:1 contrast
-  labelSecondary: 'rgba(226, 234, 248, 0.78)',
-  // Muted caption text: >4.8:1 contrast
-  labelTertiary: 'rgba(210, 222, 242, 0.62)',
+  // Secondary text (>7:1 contrast on OLED dark surfaces)
+  labelSecondary: '#C8D3E6',
+  // Muted caption text (>4.8:1 contrast on #111827 and #000000)
+  labelTertiary: '#97A6BF',
   // Dark content cards (standard material layer — NEVER Liquid Glass on content)
-  cardFill: 'rgba(13, 19, 34, 0.74)',
-  cardFillElevated: 'rgba(18, 26, 44, 0.84)',
+  cardFill: 'rgba(13, 19, 34, 0.78)',
+  cardFillElevated: 'rgba(18, 26, 44, 0.88)',
   cardFillOpaque: '#111827',
-  cardBorder: 'rgba(255, 255, 255, 0.11)',
-  cardBorderStrong: 'rgba(255, 255, 255, 0.2)',
-  // Sheet modal background
-  sheetBg: '#0B101D',
+  cardBorder: 'rgba(255, 255, 255, 0.12)',
+  cardBorderStrong: 'rgba(255, 255, 255, 0.22)',
+  // Sheet modal background (deep obsidian)
+  sheetBg: '#05050A',
   // Subtle separators and chip fills
   separator: 'rgba(255, 255, 255, 0.09)',
   fillSoft: 'rgba(255, 255, 255, 0.08)',

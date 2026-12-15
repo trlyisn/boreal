@@ -1,4 +1,4 @@
-export type AuroraThemeId = 'northern' | 'velvet' | 'dusk' | 'arctic';
+export type AuroraThemeId = 'northern' | 'velvet' | 'dusk' | 'arctic' | 'phosphor';
 
 export type LogSource = 'app' | 'widget' | 'mates';
 
@@ -76,6 +76,7 @@ export interface AppSettings {
   rolloverHour: number;
   defaultCurrency: string;
   buddyNudges: string[];
+  secretThemeUnlocked?: boolean;
 }
 
 export interface BuddyNudge {

@@ -1,0 +1,157 @@
+name: Build Unsigned iOS IPA
+
+on:
+  workflow_dispatch:
+    inputs:
+      app_version:
+        description: Optional marketing version override (e.g. 1.1.0)
+        required: false
+        type: string
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-ios-ipa:
+    name: Unsigned Release IPA
+    runs-on: macos-latest
+    timeout-minutes: 40
+
+    steps:
+      - name: Checkout repository (full history for milestone patch)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Run unit tests
+        run: npm test -- --ci
+
+      - name: Resolve milestone-scoped version & build number
+        env:
+          INPUT_APP_VERSION: ${{ inputs.app_version || '' }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          MILESTONE_PATCH="$(node scripts/resolve-milestone-patch.js)"
+          BUILD_NUMBER="${{ github.run_number }}"
+
+          {
+            echo "MILESTONE_PATCH=${MILESTONE_PATCH}"
+            echo "BUILD_NUMBER=${BUILD_NUMBER}"
+            if [ -n "${INPUT_APP_VERSION}" ]; then
+              echo "APP_VERSION=${INPUT_APP_VERSION}"
+            elif [ "${EVENT_NAME}" = "push" ] && [[ "${REF_NAME}" == v* ]]; then
+              echo "APP_VERSION=${REF_NAME#v}"
+            fi
+          } >> "${GITHUB_ENV}"
+
+          echo "Resolved MILESTONE_PATCH=${MILESTONE_PATCH}, BUILD_NUMBER=${BUILD_NUMBER}"
+
+      - name: Print resolved Expo version config
+        run: |
+          set -euo pipefail
+          RESOLVED_VERSION="$(npx expo config --type public --json | node -e "const d = JSON.parse(require('fs').readFileSync(0,'utf8')); console.log(d.version);")"
+          echo "RESOLVED_VERSION=${RESOLVED_VERSION}" >> "${GITHUB_ENV}"
+          echo "IPA_NAME=Boreal-v${RESOLVED_VERSION}-b${BUILD_NUMBER}-unsigned.ipa" >> "${GITHUB_ENV}"
+          echo "Building Boreal v${RESOLVED_VERSION} (build ${BUILD_NUMBER})"
+
+      - name: Prebuild iOS native project
+        run: npx expo prebuild --platform ios --clean --no-install
+
+      - name: Verify iOS targets, entitlements, autolinking & versions
+        run: node scripts/verify-ios-prebuild.js
+
+      - name: Cache CocoaPods
+        uses: actions/cache@v4
+        with:
+          path: |
+            ios/Pods
+            ~/Library/Caches/CocoaPods
+          key: pods-${{ runner.os }}-${{ hashFiles('package-lock.json', 'app.config.ts', 'targets/widget/expo-target.config.js', 'modules/boreal-widget-bridge/ios/BorealWidgetBridge.podspec') }}
+          restore-keys: |
+            pods-${{ runner.os }}-
+
+      - name: Install CocoaPods
+        working-directory: ios
+        run: pod install --repo-update
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Build unsigned Release app
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -workspace ios/Boreal.xcworkspace \
+            -scheme Boreal \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath ios/build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGN_ENTITLEMENTS="" \
+            build
+
+      - name: Package & verify unsigned IPA
+        run: |
+          set -euo pipefail
+          APP_PATH="ios/build/Build/Products/Release-iphoneos/Boreal.app"
+          test -d "${APP_PATH}"
+          test -f "${APP_PATH}/Boreal"
+          test -f "${APP_PATH}/main.jsbundle"
+
+          rm -rf Payload "${IPA_NAME}"
+          mkdir -p Payload
+          cp -R "${APP_PATH}" Payload/
+
+          APP_VER="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Payload/Boreal.app/Info.plist)"
+          APP_BUILD="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' Payload/Boreal.app/Info.plist)"
+          echo "Main app: ${APP_VER} (${APP_BUILD})"
+
+          if [ -d "Payload/Boreal.app/PlugIns/BorealWidget.appex" ]; then
+            WID_VER="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Payload/Boreal.app/PlugIns/BorealWidget.appex/Info.plist)"
+            WID_BUILD="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' Payload/Boreal.app/PlugIns/BorealWidget.appex/Info.plist)"
+            echo "Widget:   ${WID_VER} (${WID_BUILD})"
+          else
+            echo "WARNING: BorealWidget.appex not found in PlugIns/"
+          fi
+
+          zip -r -9 "${IPA_NAME}" Payload
+          ls -lh "${IPA_NAME}"
+
+      - name: Upload unsigned IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.IPA_NAME }}
+          path: ${{ env.IPA_NAME }}
+          retention-days: 30
+
+      - name: Publish GitHub Release on tag push
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" "${IPA_NAME}" \
+            --generate-notes \
+            --title "Boreal ${GITHUB_REF_NAME} (build ${BUILD_NUMBER})"

@@ -44,6 +44,12 @@ const AURORA_WIDGET_PALETTES: Record<AuroraThemeId, AuroraPaletteHex> = {
     ribbon2: '#72EFDD',
     ribbon3: '#80FFDB',
   },
+  phosphor: {
+    base: '#000000',
+    ribbon1: '#39FF88',
+    ribbon2: '#00E5A3',
+    ribbon3: '#14B8A6',
+  },
 };
 
 export function selectWidgetTrackers(trackers: Tracker[]): Tracker[] {

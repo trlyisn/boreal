@@ -48,6 +48,8 @@ function BorealShell() {
           }}
         />
       </Stack>
+
+      {!ready && <View style={styles.bootCover} pointerEvents="auto" />}
     </View>
   );
 }
@@ -67,6 +69,11 @@ export default function RootLayout() {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: '#050914',
+    backgroundColor: '#000000',
+  },
+  bootCover: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: '#000000',
+    zIndex: 10002,
   },
 });

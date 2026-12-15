@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
-import { Canvas, LinearGradient, RoundedRect, vec } from '@shopify/react-native-skia';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import type { DailyBucket } from '@/domain/stats';
 import { COLORS, SPACING } from '@/theme/tokens';
 
@@ -38,7 +38,14 @@ export function AuroraBarChart({
       onLayout={onLayout}
       accessibilityLabel={`Activity chart, peak ${maxVal}`}
     >
-      <Canvas style={[styles.canvas, { height }]}>
+      <Svg width={chartWidth} height={height}>
+        <Defs>
+          <LinearGradient id="borealBarGrad" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0%" stopColor={accent1} stopOpacity={1} />
+            <Stop offset="100%" stopColor={accent2} stopOpacity={0.78} />
+          </LinearGradient>
+        </Defs>
+
         {buckets.map((bucket, idx) => {
           const x = idx * (barWidth + gap);
           const ratio = bucket.total / maxVal;
@@ -47,31 +54,19 @@ export function AuroraBarChart({
           const radius = Math.min(8, barWidth / 2);
 
           return (
-            <RoundedRect
+            <Rect
               key={bucket.key}
               x={x}
               y={y}
               width={barWidth}
               height={barHeight}
-              r={radius}
-            >
-              {bucket.total === 0 ? (
-                <LinearGradient
-                  start={vec(0, y)}
-                  end={vec(0, height)}
-                  colors={['rgba(255,255,255,0.12)', 'rgba(255,255,255,0.06)']}
-                />
-              ) : (
-                <LinearGradient
-                  start={vec(0, y)}
-                  end={vec(0, height)}
-                  colors={[accent1, accent2]}
-                />
-              )}
-            </RoundedRect>
+              rx={radius}
+              ry={radius}
+              fill={bucket.total === 0 ? 'rgba(255,255,255,0.10)' : 'url(#borealBarGrad)'}
+            />
           );
         })}
-      </Canvas>
+      </Svg>
 
       <View style={styles.labelsRow}>
         {buckets.map((bucket, idx) => {
@@ -91,9 +86,6 @@ export function AuroraBarChart({
 const styles = StyleSheet.create({
   wrap: {
     gap: SPACING.sm,
-  },
-  canvas: {
-    width: '100%',
   },
   labelsRow: {
     flexDirection: 'row',

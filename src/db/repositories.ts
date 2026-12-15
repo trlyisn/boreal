@@ -92,7 +92,7 @@ interface SettingRow {
   value: string;
 }
 
-const VALID_THEMES = new Set<AuroraThemeId>(['northern', 'velvet', 'dusk', 'arctic']);
+const VALID_THEMES = new Set<AuroraThemeId>(['northern', 'velvet', 'dusk', 'arctic', 'phosphor']);
 
 function mapTracker(row: TrackerRow): Tracker {
   return {
@@ -754,11 +754,14 @@ export async function getSettings(db: SqlExecutor): Promise<AppSettings> {
     }
   }
 
+  const secretThemeUnlocked = map.get('secretThemeUnlocked') === '1';
+
   return {
     auroraTheme,
     rolloverHour,
     defaultCurrency,
     buddyNudges,
+    ...(secretThemeUnlocked ? { secretThemeUnlocked: true } : {}),
   };
 }
 
@@ -778,6 +781,9 @@ export async function updateSettings(
   }
   if (patch.buddyNudges !== undefined) {
     pairs.push(['buddyNudges', JSON.stringify(patch.buddyNudges)]);
+  }
+  if (patch.secretThemeUnlocked !== undefined) {
+    pairs.push(['secretThemeUnlocked', patch.secretThemeUnlocked ? '1' : '0']);
   }
 
   await db.withTransactionAsync(async () => {
@@ -916,6 +922,7 @@ export async function importDatabaseDump(
       ['rolloverHour', String(clampRolloverHour(dump.settings.rolloverHour))],
       ['defaultCurrency', dump.settings.defaultCurrency.toUpperCase()],
       ['buddyNudges', JSON.stringify(dump.settings.buddyNudges)],
+      ['secretThemeUnlocked', dump.settings.secretThemeUnlocked ? '1' : '0'],
     ];
     for (const [key, value] of settingPairs) {
       await db.runAsync('INSERT INTO app_settings (key, value) VALUES (?, ?);', [key, value]);

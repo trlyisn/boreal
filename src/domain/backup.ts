@@ -4,7 +4,7 @@ import type { AuroraThemeId, BackupEnvelope, DatabaseDump } from './types';
 
 export const BACKUP_SCHEMA_VERSION = 1;
 
-const VALID_THEMES = new Set<AuroraThemeId>(['northern', 'velvet', 'dusk', 'arctic']);
+const VALID_THEMES = new Set<AuroraThemeId>(['northern', 'velvet', 'dusk', 'arctic', 'phosphor']);
 const VALID_SOURCES = new Set(['app', 'widget', 'mates']);
 
 export type BackupParseResult =
@@ -212,6 +212,7 @@ export function parseAndValidateBackup(rawJson: string): BackupParseResult {
   const buddyNudges = Array.isArray(s.buddyNudges)
     ? s.buddyNudges.filter((x): x is string => typeof x === 'string' && x.trim().length > 0)
     : [...DEFAULT_BUDDY_NUDGES];
+  const secretThemeUnlocked = s.secretThemeUnlocked === true;
 
   return {
     ok: true,
@@ -233,6 +234,7 @@ export function parseAndValidateBackup(rawJson: string): BackupParseResult {
           rolloverHour,
           defaultCurrency,
           buddyNudges: buddyNudges.length > 0 ? buddyNudges : [...DEFAULT_BUDDY_NUDGES],
+          ...(secretThemeUnlocked ? { secretThemeUnlocked: true } : {}),
         },
       },
     },

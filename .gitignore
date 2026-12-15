@@ -1,0 +1,15 @@
+node_modules/
+ios/
+android/
+.expo/
+coverage/
+dist/
+*.ipa
+*.xcarchive
+*.p8
+*.p12
+*.mobileprovision
+.DS_Store
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
